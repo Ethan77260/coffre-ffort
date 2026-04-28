@@ -1,0 +1,4 @@
+FROM eclipse-mosquitto:2
+COPY mqtt-entrypoint.sh /mqtt-entrypoint.sh
+RUN chmod +x /mqtt-entrypoint.sh
+ENTRYPOINT ["/mqtt-entrypoint.sh"]

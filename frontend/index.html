@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coffre-ffort — Connexion</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-page">
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-logo">
+                <svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+                    <rect x="8" y="20" width="48" height="36" rx="4" fill="#1e3a5f" stroke="#4a9eff" stroke-width="2"/>
+                    <circle cx="32" cy="38" r="8" fill="none" stroke="#4a9eff" stroke-width="2"/>
+                    <circle cx="32" cy="38" r="3" fill="#4a9eff"/>
+                    <rect x="28" y="8" width="8" height="16" rx="4" fill="none" stroke="#4a9eff" stroke-width="2"/>
+                    <rect x="50" y="34" width="6" height="8" rx="2" fill="#4a9eff"/>
+                </svg>
+            </div>
+            <h1>Coffre-ffort</h1>
+            <p class="auth-subtitle">Système de gestion sécurisée</p>
+
+            <form id="loginForm" novalidate>
+                <div class="form-group" id="alertBox" style="display:none">
+                    <div class="alert alert-error" id="alertMsg"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="username">Identifiant</label>
+                    <input type="text" id="username" name="username"
+                           autocomplete="username" required
+                           placeholder="Votre identifiant">
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Mot de passe</label>
+                    <input type="password" id="password" name="password"
+                           autocomplete="current-password" required
+                           placeholder="••••••••••••">
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full" id="loginBtn">
+                    <span id="loginText">Se connecter</span>
+                    <span id="loginSpinner" class="spinner" style="display:none"></span>
+                </button>
+            </form>
+        </div>
+        <p class="version">v1.0.0 — © 2024 Coffre-ffort</p>
+    </div>
+
+    <script>
+        const API = '/api';
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const btn      = document.getElementById('loginBtn');
+            const txtEl    = document.getElementById('loginText');
+            const spinner  = document.getElementById('loginSpinner');
+            const alertBox = document.getElementById('alertBox');
+            const alertMsg = document.getElementById('alertMsg');
+
+            btn.disabled    = true;
+            txtEl.style.display    = 'none';
+            spinner.style.display  = 'inline-block';
+            alertBox.style.display = 'none';
+
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+
+            try {
+                const res = await fetch(`${API}/auth/login`, {
+                    method:  'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body:    JSON.stringify({ username, password }),
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    sessionStorage.setItem('token', data.token);
+                    sessionStorage.setItem('user',  JSON.stringify(data.user));
+                    window.location.href = 'dashboard.html';
+                } else {
+                    showAlert(data.error || 'Erreur de connexion');
+                }
+            } catch {
+                showAlert('Serveur inaccessible');
+            } finally {
+                btn.disabled           = false;
+                txtEl.style.display    = 'inline';
+                spinner.style.display  = 'none';
+            }
+        });
+
+        function showAlert(msg) {
+            const alertBox = document.getElementById('alertBox');
+            const alertMsg = document.getElementById('alertMsg');
+            alertMsg.textContent   = msg;
+            alertBox.style.display = 'block';
+        }
+
+        // Redirection si déjà connecté
+        if (sessionStorage.getItem('token')) {
+            window.location.href = 'dashboard.html';
+        }
+    </script>
+</body>
+</html>

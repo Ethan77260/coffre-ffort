@@ -1,0 +1,18 @@
+apiVersion: 1
+
+datasources:
+  - name: CoffreFfort_MySQL
+    type: mysql
+    access: proxy
+    url: mysql:3306
+    database: coffre_db
+    user: coffre_user
+    secureJsonData:
+      password: ${DB_PASSWORD}
+    jsonData:
+      maxOpenConns: 5
+      maxIdleConns: 3
+      connMaxLifetime: 14400
+      timescaledb: false
+    isDefault: true
+    editable: false

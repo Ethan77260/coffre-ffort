@@ -1,0 +1,20 @@
+# Secrets
+.env
+docker/.env
+backend/.env
+docker/mosquitto_passwd
+
+# Dependencies
+node_modules/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

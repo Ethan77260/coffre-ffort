@@ -1,0 +1,113 @@
+{
+  "title": "Coffre-ffort — Surveillance",
+  "uid": "coffre-main",
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-24h", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Accès aujourd'hui",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "targets": [{
+        "rawSql": "SELECT COUNT(*) AS value FROM access_logs WHERE DATE(created_at) = CURDATE()",
+        "format": "table"
+      }],
+      "options": { "colorMode": "background" },
+      "fieldConfig": { "defaults": { "thresholds": {
+        "steps": [{"color": "green", "value": 0}]
+      }}}
+    },
+    {
+      "id": 2, "type": "stat", "title": "Accès autorisés (24h)",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "targets": [{
+        "rawSql": "SELECT SUM(granted) AS value FROM access_logs WHERE created_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)",
+        "format": "table"
+      }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "green", "mode": "fixed" } }}
+    },
+    {
+      "id": 3, "type": "stat", "title": "Accès refusés (24h)",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "targets": [{
+        "rawSql": "SELECT SUM(1-granted) AS value FROM access_logs WHERE created_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)",
+        "format": "table"
+      }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "red", "mode": "fixed" } }}
+    },
+    {
+      "id": 4, "type": "stat", "title": "Alertes non traitées",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "targets": [{
+        "rawSql": "SELECT COUNT(*) AS value FROM intrusion_events WHERE acknowledged = 0",
+        "format": "table"
+      }],
+      "fieldConfig": { "defaults": { "thresholds": {
+        "steps": [
+          {"color": "green", "value": 0},
+          {"color": "orange", "value": 1},
+          {"color": "red",    "value": 3}
+        ]
+      }}}
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Accès par heure",
+      "gridPos": { "x": 0, "y": 4, "w": 24, "h": 8 },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT created_at AS time, SUM(granted) AS Autorisés FROM access_logs WHERE $__timeFilter(created_at) GROUP BY HOUR(created_at) ORDER BY time",
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "rawSql": "SELECT created_at AS time, SUM(1-granted) AS Refusés FROM access_logs WHERE $__timeFilter(created_at) GROUP BY HOUR(created_at) ORDER BY time",
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 6, "type": "table", "title": "Derniers accès",
+      "gridPos": { "x": 0, "y": 12, "w": 14, "h": 10 },
+      "targets": [{
+        "rawSql": "SELECT al.created_at AS 'Date', al.badge_uid AS 'Badge UID', al.owner_name AS 'Propriétaire', d.name AS 'Coffre', IF(al.granted,'✓ Autorisé','✗ Refusé') AS 'Résultat', al.reason AS 'Raison' FROM access_logs al LEFT JOIN devices d ON d.id = al.device_id ORDER BY al.created_at DESC LIMIT 50",
+        "format": "table"
+      }]
+    },
+    {
+      "id": 7, "type": "table", "title": "Alertes récentes",
+      "gridPos": { "x": 14, "y": 12, "w": 10, "h": 10 },
+      "targets": [{
+        "rawSql": "SELECT ie.created_at AS 'Date', d.name AS 'Coffre', ie.type AS 'Type', ie.severity AS 'Sévérité', IF(ie.acknowledged,'Traité','En attente') AS 'Statut' FROM intrusion_events ie LEFT JOIN devices d ON d.id = ie.device_id ORDER BY ie.created_at DESC LIMIT 20",
+        "format": "table"
+      }]
+    },
+    {
+      "id": 8, "type": "piechart", "title": "Répartition Autorisé / Refusé (7j)",
+      "gridPos": { "x": 0, "y": 22, "w": 8, "h": 8 },
+      "targets": [{
+        "rawSql": "SELECT IF(granted,'Autorisés','Refusés') AS label, COUNT(*) AS value FROM access_logs WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY) GROUP BY granted",
+        "format": "table"
+      }]
+    },
+    {
+      "id": 9, "type": "barchart", "title": "Top badges utilisés (7j)",
+      "gridPos": { "x": 8, "y": 22, "w": 16, "h": 8 },
+      "targets": [{
+        "rawSql": "SELECT badge_uid, owner_name, COUNT(*) AS passages FROM access_logs WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY) AND granted = 1 GROUP BY badge_uid ORDER BY passages DESC LIMIT 10",
+        "format": "table"
+      }]
+    }
+  ],
+  "templating": {
+    "list": [{
+      "name": "device",
+      "type": "query",
+      "label": "Coffre",
+      "query": "SELECT name FROM devices",
+      "datasource": "CoffreFfort_MySQL",
+      "includeAll": true,
+      "allValue": "%"
+    }]
+  }
+}

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — Coffre-ffort</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ── Sidebar ─────────────────────────────────────────── -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <svg viewBox="0 0 32 32" width="32" height="32" fill="none">
+            <rect x="4" y="10" width="24" height="18" rx="2" fill="#1e3a5f" stroke="#4a9eff" stroke-width="1.5"/>
+            <circle cx="16" cy="19" r="4" fill="none" stroke="#4a9eff" stroke-width="1.5"/>
+            <circle cx="16" cy="19" r="1.5" fill="#4a9eff"/>
+            <rect x="14" y="4" width="4" height="8" rx="2" fill="none" stroke="#4a9eff" stroke-width="1.5"/>
+        </svg>
+        <span>Coffre-ffort</span>
+    </div>
+
+    <nav class="sidebar-nav">
+        <a href="#" class="nav-item active" data-page="dashboard">
+            <span class="nav-icon">📊</span> Dashboard
+        </a>
+        <a href="#" class="nav-item" data-page="access">
+            <span class="nav-icon">📋</span> Historique accès
+        </a>
+        <a href="#" class="nav-item" data-page="intrusions">
+            <span class="nav-icon">🚨</span> Alertes
+            <span class="badge-count" id="alertBadge" style="display:none">0</span>
+        </a>
+        <a href="#" class="nav-item" data-page="badges">
+            <span class="nav-icon">💳</span> Badges
+        </a>
+        <a href="#" class="nav-item" data-page="users" id="usersNav">
+            <span class="nav-icon">👤</span> Utilisateurs
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="user-info">
+            <span id="sidebarUser">—</span>
+            <span id="sidebarRole" class="role-tag"></span>
+        </div>
+        <button class="btn-logout" id="logoutBtn">Déconnexion</button>
+    </div>
+</aside>
+
+<!-- ── Contenu principal ────────────────────────────────── -->
+<main class="main-content">
+
+    <!-- PAGE : Dashboard ─────────────────────────────── -->
+    <section id="page-dashboard" class="page active">
+        <h2 class="page-title">Dashboard temps réel</h2>
+
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Accès aujourd'hui</div>
+                <div class="kpi-value" id="kpiTotal">—</div>
+            </div>
+            <div class="kpi-card success">
+                <div class="kpi-label">Autorisés</div>
+                <div class="kpi-value" id="kpiAuth">—</div>
+            </div>
+            <div class="kpi-card danger">
+                <div class="kpi-label">Refusés</div>
+                <div class="kpi-value" id="kpiDenied">—</div>
+            </div>
+            <div class="kpi-card warning">
+                <div class="kpi-label">Alertes non traitées</div>
+                <div class="kpi-value" id="kpiAlerts">—</div>
+            </div>
+        </div>
+
+        <div class="chart-row">
+            <div class="card">
+                <div class="card-header">Accès par heure (24h)</div>
+                <canvas id="hourlyChart" height="200"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Derniers accès</div>
+            <div class="table-wrap">
+                <table id="recentTable">
+                    <thead>
+                        <tr>
+                            <th>Heure</th>
+                            <th>Badge</th>
+                            <th>Propriétaire</th>
+                            <th>Coffre</th>
+                            <th>Résultat</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- PAGE : Historique accès ─────────────────────── -->
+    <section id="page-access" class="page">
+        <h2 class="page-title">Historique des accès</h2>
+
+        <div class="filter-bar">
+            <select id="filterGranted">
+                <option value="">Tous</option>
+                <option value="true">Autorisés</option>
+                <option value="false">Refusés</option>
+            </select>
+            <input type="date" id="filterFrom" placeholder="Depuis">
+            <input type="date" id="filterTo"   placeholder="Jusqu'à">
+            <input type="text" id="filterBadge" placeholder="UID Badge...">
+            <button class="btn btn-secondary" id="applyFilter">Filtrer</button>
+            <button class="btn btn-ghost"     id="exportCsv">Exporter CSV</button>
+        </div>
+
+        <div class="card">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date/Heure</th>
+                            <th>Badge UID</th>
+                            <th>Propriétaire</th>
+                            <th>Coffre</th>
+                            <th>Résultat</th>
+                            <th>Raison</th>
+                            <th>Source</th>
+                        </tr>
+                    </thead>
+                    <tbody id="accessBody"></tbody>
+                </table>
+            </div>
+            <div class="pagination" id="accessPagination"></div>
+        </div>
+    </section>
+
+    <!-- PAGE : Alertes intrusions ───────────────────── -->
+    <section id="page-intrusions" class="page">
+        <h2 class="page-title">Alertes d'intrusion</h2>
+
+        <div class="filter-bar">
+            <select id="filterAck">
+                <option value="false">Non traitées</option>
+                <option value="true">Traitées</option>
+                <option value="">Toutes</option>
+            </select>
+            <select id="filterSeverity">
+                <option value="">Toutes sévérités</option>
+                <option value="critical">Critique</option>
+                <option value="high">Haute</option>
+                <option value="medium">Moyenne</option>
+            </select>
+            <button class="btn btn-secondary" id="applyIntrusionFilter">Filtrer</button>
+        </div>
+
+        <div class="card">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date/Heure</th>
+                            <th>Coffre</th>
+                            <th>Type</th>
+                            <th>Détail</th>
+                            <th>Sévérité</th>
+                            <th>Statut</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="intrusionBody"></tbody>
+                </table>
+            </div>
+            <div class="pagination" id="intrusionPagination"></div>
+        </div>
+    </section>
+
+    <!-- PAGE : Badges ───────────────────────────────── -->
+    <section id="page-badges" class="page">
+        <h2 class="page-title">Gestion des badges</h2>
+
+        <div class="card">
+            <div class="card-header">
+                <span>Badges enregistrés</span>
+                <button class="btn btn-primary" id="addBadgeBtn">+ Nouveau badge</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>UID</th>
+                            <th>Propriétaire</th>
+                            <th>Utilisateur lié</th>
+                            <th>Valide jusqu'au</th>
+                            <th>Statut</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="badgesBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- PAGE : Utilisateurs ─────────────────────────── -->
+    <section id="page-users" class="page">
+        <h2 class="page-title">Gestion des utilisateurs</h2>
+
+        <div class="card">
+            <div class="card-header">
+                <span>Comptes utilisateurs</span>
+                <button class="btn btn-primary" id="addUserBtn">+ Nouvel utilisateur</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Identifiant</th>
+                            <th>Email</th>
+                            <th>Rôle</th>
+                            <th>Dernière connexion</th>
+                            <th>Statut</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<!-- ── Modal générique ──────────────────────────────────── -->
+<div id="modal" class="modal" style="display:none">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 id="modalTitle">Titre</h3>
+            <button class="modal-close" id="modalClose">✕</button>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" id="modalCancel">Annuler</button>
+            <button class="btn btn-primary" id="modalConfirm">Valider</button>
+        </div>
+    </div>
+</div>
+
+<!-- ── Toast notifications ──────────────────────────────── -->
+<div id="toastContainer"></div>
+
+<script src="js/api.js?v=3"></script>
+<script src="js/app.js?v=3"></script>
+</body>
+</html>
